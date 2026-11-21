@@ -62,8 +62,9 @@ def main(argv=None):
     except Exception as exc:  # boto errors are long; show one line and a hint
         print(f"error: {exc}", file=sys.stderr)
         if "endpoint" in str(exc).lower() or "credentials" in str(exc).lower():
+            print("hint: no AWS account? run: moto_server -p 4566", file=sys.stderr)
             print(
-                "hint: no AWS account? run moto_server -p 4566, then set AWS_ENDPOINT_URL=http://localhost:4566 and any AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY",
+                "then set AWS_ENDPOINT_URL=http://localhost:4566, AWS_ACCESS_KEY_ID=test, AWS_SECRET_ACCESS_KEY=test",
                 file=sys.stderr,
             )
         return 1
