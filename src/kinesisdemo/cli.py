@@ -63,7 +63,7 @@ def main(argv=None):
         print(f"error: {exc}", file=sys.stderr)
         if "endpoint" in str(exc).lower() or "credentials" in str(exc).lower():
             print(
-                "hint: for LocalStack set AWS_ENDPOINT_URL=http://localhost:4566, AWS_ACCESS_KEY_ID=test, AWS_SECRET_ACCESS_KEY=test",
+                "hint: no AWS account? run moto_server -p 4566, then set AWS_ENDPOINT_URL=http://localhost:4566 and any AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY",
                 file=sys.stderr,
             )
         return 1
