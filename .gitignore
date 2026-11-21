@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+checkpoint.json
+coverage.xml
+.coverage
+junit.xml
+.gitlab-ci-local/

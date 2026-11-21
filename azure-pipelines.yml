@@ -1,0 +1,70 @@
+# Azure DevOps pipeline. Same checks as .gitlab-ci.yml and .github/workflows/ci.yml.
+# Validated against the Microsoft azure-pipelines schema (scripts/validate_pipelines.py).
+# Not run on an Azure DevOps organization yet.
+trigger:
+  branches:
+    include: [main]
+pr:
+  branches:
+    include: ['*']
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  PIP_CACHE_DIR: $(Pipeline.Workspace)/.pip
+
+stages:
+  - stage: Verify
+    displayName: Lint and unit tests
+    jobs:
+      - job: Lint
+        steps:
+          - task: UsePythonVersion@0
+            inputs: { versionSpec: '3.12' }
+          - script: pip install -e ".[dev]" && ruff check src tests scripts
+            displayName: ruff
+      - job: Test
+        strategy:
+          matrix:
+            py310: { python.version: '3.10' }
+            py312: { python.version: '3.12' }
+            py313: { python.version: '3.13' }
+        steps:
+          - task: UsePythonVersion@0
+            inputs: { versionSpec: '$(python.version)' }
+          - task: Cache@2
+            inputs:
+              key: 'pip | "$(Agent.OS)" | "$(python.version)" | pyproject.toml'
+              path: $(PIP_CACHE_DIR)
+          - script: pip install -e ".[dev]"
+            displayName: install
+          - script: python -m pytest -q --junitxml=junit.xml --cov=kinesisdemo --cov-report=xml
+            displayName: pytest
+          - task: PublishTestResults@2
+            condition: succeededOrFailed()
+            inputs: { testResultsFiles: junit.xml, testRunTitle: 'py$(python.version)' }
+          - task: PublishCodeCoverageResults@1
+            condition: succeededOrFailed()
+            inputs: { codeCoverageTool: Cobertura, summaryFileLocation: coverage.xml }
+  - stage: Integration
+    displayName: Kinesis API over HTTP
+    dependsOn: Verify
+    jobs:
+      - job: Endpoint
+        steps:
+          - task: UsePythonVersion@0
+            inputs: { versionSpec: '3.12' }
+          - script: |
+              pip install -e ".[dev]"
+              moto_server -p 4566 > moto.log 2>&1 &
+              for i in $(seq 1 20); do curl -fsS localhost:4566/moto-api/ >/dev/null 2>&1 && break || sleep 1; done
+              python -m pytest -q -m integration
+              kinesisdemo create --shards 2
+              kinesisdemo produce --count 1000
+              kinesisdemo consume --checkpoint cp.json
+            displayName: pytest -m integration and CLI round trip
+            env:
+              AWS_ENDPOINT_URL: http://localhost:4566
+              AWS_ACCESS_KEY_ID: test
+              AWS_SECRET_ACCESS_KEY: test

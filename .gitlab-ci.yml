@@ -1,0 +1,54 @@
+# GitLab CI/CD pipeline. Same checks as azure-pipelines.yml and .github/workflows/ci.yml.
+# Executed locally with gitlab-ci-local (docker). Not run on a GitLab server yet.
+stages: [lint, test, integration]
+
+default:
+  image: python:3.12-slim
+  interruptible: true
+  cache:
+    key: pip-$CI_COMMIT_REF_SLUG
+    paths: [.cache/pip]
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+lint:
+  stage: lint
+  script:
+    - pip install -q -e ".[dev]"
+    - ruff check src tests scripts
+
+unit-tests:
+  stage: test
+  parallel:
+    matrix:
+      - PY: ["3.10", "3.12", "3.13"]
+  image: python:$PY-slim
+  script:
+    - pip install -q -e ".[dev]"
+    - python -m pytest -q --junitxml=junit.xml --cov=kinesisdemo --cov-report=xml --cov-report=term
+  coverage: '/TOTAL.*\s(\d+)%/'
+  artifacts:
+    when: always
+    reports:
+      junit: junit.xml
+      coverage_report: { coverage_format: cobertura, path: coverage.xml }
+
+kinesis-over-http:
+  stage: integration
+  needs: [unit-tests]
+  variables:
+    AWS_ENDPOINT_URL: http://localhost:4566
+    AWS_ACCESS_KEY_ID: test
+    AWS_SECRET_ACCESS_KEY: test
+  script:
+    - pip install -q -e ".[dev]"
+    - moto_server -p 4566 > moto.log 2>&1 &
+    - for i in $(seq 1 20); do python -c "import urllib.request as u; u.urlopen('http://localhost:4566/moto-api/')" 2>/dev/null && break || sleep 1; done
+    - python -m pytest -q -m integration
+    - kinesisdemo create --shards 2
+    - kinesisdemo produce --count 1000
+    - kinesisdemo consume --checkpoint cp.json
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
