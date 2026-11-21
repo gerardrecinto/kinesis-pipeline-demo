@@ -39,7 +39,7 @@ jobs:
           kinesisdemo create --shards 2
           kinesisdemo produce --count 1000
           kinesisdemo consume --checkpoint cp.json
-          test "$(kinesisdemo consume --checkpoint cp.json)" != "" 
+          kinesisdemo consume --checkpoint cp.json | grep '"records": 0'
   pipeline-files:
     runs-on: ubuntu-latest
     steps:
