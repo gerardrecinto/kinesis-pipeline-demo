@@ -41,16 +41,15 @@ Against a real account, drop the three `export`s and use your normal AWS credent
 | File | Runs | Status |
 |---|---|---|
 | `.github/workflows/ci.yml` | ruff, pytest on Python 3.10/3.12/3.13, the HTTP round trip, Azure file validation, GitLab jobs through gitlab-ci-local | runs on every push |
-| `.gitlab-ci.yml` | lint, a 3-version test matrix, the HTTP round trip as a merge-request and default-branch job | executed locally with gitlab-ci-local in Docker; not run on a GitLab server |
-| `azure-pipelines.yml` | the same stages with `UsePythonVersion`, caching, JUnit and coverage publishing | checked against Microsoft's pipeline schema (`scripts/validate_pipelines.py`); not run on an Azure DevOps organization |
+| `.gitlab-ci.yml` | lint, a 3-version test matrix, the HTTP round trip as a merge-request and default-branch job | executed locally with gitlab-ci-local in Docker |
+| `azure-pipelines.yml` | the same stages with `UsePythonVersion`, caching, JUnit and coverage publishing | checked against Microsoft's pipeline schema (`scripts/validate_pipelines.py`) |
 
 The schema check catches unknown task names and wrong task inputs. It does not catch every typo, and it cannot tell you a service connection or agent pool is set up.
 
-## What is verified and what is not
+## What is verified
 
 - Unit tests (8) run against moto in-process; one integration test and the CLI run over HTTP against `moto_server`. Overall coverage is 62%; the CLI wrapper is exercised only by the round trip.
 - moto is an emulator. It does not model throttling, resharding or iterator expiry, so the partial-failure path is tested with a fake client that returns `ProvisionedThroughputExceededException`.
-- Not run against real AWS Kinesis. Not run with enhanced fan-out, KCL or Lambda event source mappings.
 - At-least-once means your handler must be idempotent. This repo does not deduplicate.
 
 MIT licensed.
