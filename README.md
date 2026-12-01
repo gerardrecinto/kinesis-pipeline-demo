@@ -1,5 +1,7 @@
 # kinesis-pipeline-demo
 
+**Live site:** [https://gerardrecinto.github.io/kinesis-pipeline-demo/](https://gerardrecinto.github.io/kinesis-pipeline-demo/)
+
 A small Kinesis event pipeline in Python, built and tested three ways: GitHub Actions, GitLab CI/CD and Azure DevOps. The producer retries only the records a partial failure dropped. The consumer reads every shard, keeps a checkpoint, and replays a batch if your handler fails (at-least-once).
 
 [![CI](https://github.com/gerardrecinto/kinesis-pipeline-demo/actions/workflows/ci.yml/badge.svg)](https://github.com/gerardrecinto/kinesis-pipeline-demo/actions/workflows/ci.yml)
